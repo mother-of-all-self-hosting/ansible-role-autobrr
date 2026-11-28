@@ -80,6 +80,9 @@
     lstrip_blocks: true
   register: autobrr_systemd_service_result
 
+- name: Determine whether Autobrr container is stale
+  ansible.builtin.include_tasks: "{{ role_path }}/tasks/util/determine_container_staleness.yml"
+
 - name: Determine whether Autobrr needs a restart
   ansible.builtin.set_fact:
     autobrr_restart_necessary: >-
@@ -88,4 +91,5 @@
         or autobrr_systemd_service_result.changed | default(false)
         or autobrr_container_image_pull_result_ansible_module.changed | default(false)
         or autobrr_container_image_pull_result_command.changed | default(false)
+        or autobrr_container_stale | bool
       }}
