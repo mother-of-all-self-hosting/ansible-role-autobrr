@@ -65,6 +65,7 @@
               {{ autobrr_container_network }}
           register: autobrr_network_deletion_result
           changed_when: autobrr_container_network in autobrr_network_deletion_result.stdout
+          failed_when: autobrr_network_deletion_result.rc != 0 and 'not found' not in autobrr_network_deletion_result.stderr
 
 - name: Check existence of Autobrr local data path
   ansible.builtin.stat:
