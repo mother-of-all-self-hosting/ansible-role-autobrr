@@ -73,7 +73,7 @@ provisioner:
         autobrr_container_http_port: 7654
         autobrr_container_http_host_bind_port: 127.0.0.1:7654
 
-        # Deliberately not the role's default of Etc/UTC. Autobrr timestamps its
+        # Deliberately not the role's default of UTC. Autobrr timestamps its
         # own log lines in local time, so this becomes an observable difference
         # in the journal rather than a value that merely sits in a file.
         autobrr_environment_variables_tz: Europe/Sofia

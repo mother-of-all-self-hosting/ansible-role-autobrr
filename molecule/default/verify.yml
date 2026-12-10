@@ -460,7 +460,7 @@
               AUTOBRR__PORT={{ autobrr_container_http_port }}, and runs it as
               {{ autobrr_container.Config.User }}
 
-        # Autobrr timestamps its own log lines in local time. Etc/UTC - the role's
+        # Autobrr timestamps its own log lines in local time. UTC - the role's
         # default, which this scenario deliberately does not use - renders them with a
         # trailing `Z`, so an offset is TZ having reached the process rather than
         # merely the env file.
@@ -484,13 +484,13 @@
           ansible.builtin.assert:
             that:
               - autobrr_journal.stdout is search('"time":"[0-9T:.-]+\+0[23]:00"')
-              - autobrr_environment_variables_tz != 'Etc/UTC'
+              - autobrr_environment_variables_tz != 'UTC'
             fail_msg: >-
               Autobrr's log lines carry no {{ autobrr_environment_variables_tz }} offset, so `autobrr_environment_variables_tz`
               did not reach the process
             success_msg: >-
               Autobrr timestamps its log lines with a {{ autobrr_environment_variables_tz }} offset rather than
-              the trailing Z that the role's default of Etc/UTC would give
+              the trailing Z that the role's default of UTC would give
 
         # ------------------------------------------------------------------
         # A round trip through the API, cross-checked in SQLite

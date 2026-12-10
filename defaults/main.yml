@@ -262,7 +262,7 @@ autobrr_database_socket_path_host: ""
 ########################################################################
 
 # Specify the timezone
-autobrr_environment_variables_tz: "Etc/UTC"
+autobrr_environment_variables_tz: UTC
 
 autobrr_architecture: amd64
 
