@@ -41,14 +41,11 @@ jobs:
 
     strategy:
       matrix:
-        # The `default` scenario is the one that exercises Autobrr, so it runs on
-        # both distributions. `uninstall` exercises the role's own removal tasks,
-        # which do nothing distribution-specific, so one is enough for it.
-        include:
-          - distro: ubuntu2604
-            scenario: default
-          - distro: ubuntu2604
-            scenario: uninstall
+        distro:
+          - ubuntu2604
+        scenario:
+          - default
+          - uninstall
       fail-fast: false
 
     env:
