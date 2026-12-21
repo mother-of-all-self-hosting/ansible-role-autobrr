@@ -19,6 +19,8 @@
     - { "old": "autobrr_timezone", "new": "autobrr_environment_variables_tz" }
     - { "old": "autobrr_container_additional_environment_variables", "new": "autobrr_environment_variables_additional_variables" }
     - { "old": "autobrr_container_image_force_pull", "new": "<removed> (the new community.docker.docker_image_pull module handles this natively)" }
+    - { "old": "autobrr_http_header_xss_protection", "new": "<removed> (deprecated; use autobrr_http_header_content_security_policy instead)" }
+    - { "old": "autobrr_floc_optout_enabled", "new": "<removed> (FLoC opt-out setting is obsolete)" }
 
 - name: Fail if required Autobrr settings not defined
   ansible.builtin.fail:
