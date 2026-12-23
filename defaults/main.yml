@@ -223,9 +223,9 @@ autobrr_database_port: 5432
 autobrr_database_username: autobrr
 autobrr_database_password: ""
 # Specify SSL mode for Postgres database server
-# By default, we expect a local container (without SSL), so attempting SSL connections is not necessary.
+# By default, SSL is used if the server supports it. Otherwise the connection is not encrypted.
 # Valid values: see https://www.postgresql.org/docs/11/libpq-ssl.html#LIBPQ-SSL-SSLMODE-STATEMENTS
-autobrr_database_sslmode: disable
+autobrr_database_sslmode: prefer
 autobrr_database_name: autobrr
 
 # Control if the database connection to Postgres is made via a Unix socket
