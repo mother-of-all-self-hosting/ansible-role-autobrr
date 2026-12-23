@@ -314,45 +314,54 @@
         # The instance is un-onboarded, and onboarding closes behind us
         # ------------------------------------------------------------------
 
-        # This is the state a freshly installed instance is left in, and the reason
-        # docs/configuring-autobrr.md tells operators to create their account at once:
-        # the call below needs no credential whatsoever.
-        - name: Ask Autobrr whether it can still be claimed
-          ansible.builtin.uri:
-            url: "{{ autobrr_verify_url }}/api/auth/onboard"
-            status_code: [204]
-          register: autobrr_onboard_open
+        # A verification that runs again later in the same playbook run, as the
+        # stale-container scenario's does, finds Autobrr claimed by the first one.
+        - name: Claim Autobrr, unless an earlier verification in this playbook run did
+          when: not autobrr_molecule_onboarding_completed | default(false)
+          block:
+            # This is the state a freshly installed instance is left in, and the reason
+            # docs/configuring-autobrr.md tells operators to create their account at once:
+            # the call below needs no credential whatsoever.
+            - name: Ask Autobrr whether it can still be claimed
+              ansible.builtin.uri:
+                url: "{{ autobrr_verify_url }}/api/auth/onboard"
+                status_code: [204]
+              register: autobrr_onboard_open
 
-        - name: Claim the Autobrr the role installed
-          ansible.builtin.uri:
-            url: "{{ autobrr_verify_url }}/api/auth/onboard"
-            method: POST
-            body_format: json
-            body:
-              username: "{{ autobrr_molecule_admin_username }}"
-              password: "{{ autobrr_molecule_admin_password }}"
-            status_code: [200]
-          register: autobrr_onboard
+            - name: Claim the Autobrr the role installed
+              ansible.builtin.uri:
+                url: "{{ autobrr_verify_url }}/api/auth/onboard"
+                method: POST
+                body_format: json
+                body:
+                  username: "{{ autobrr_molecule_admin_username }}"
+                  password: "{{ autobrr_molecule_admin_password }}"
+                status_code: [200]
+              register: autobrr_onboard
 
-        - name: Ask Autobrr whether it can still be claimed a second time
-          ansible.builtin.uri:
-            url: "{{ autobrr_verify_url }}/api/auth/onboard"
-            status_code: [503]
-          register: autobrr_onboard_closed
+            - name: Ask Autobrr whether it can still be claimed a second time
+              ansible.builtin.uri:
+                url: "{{ autobrr_verify_url }}/api/auth/onboard"
+                status_code: [503]
+              register: autobrr_onboard_closed
 
-        - name: Assert Autobrr onboards exactly once
-          ansible.builtin.assert:
-            that:
-              - autobrr_onboard_open.status == 204
-              - autobrr_onboard.json.message == 'user successfully created'
-              - autobrr_onboard_closed.status == 503
-            fail_msg: >-
-              Onboarding did not behave as documented: open={{ autobrr_onboard_open.status }},
-              create={{ autobrr_onboard.json | default('no response') }},
-              afterwards={{ autobrr_onboard_closed.status }}
-            success_msg: >-
-              A freshly installed Autobrr accepts an unauthenticated onboarding call (204),
-              creates the account, and then refuses further ones (503)
+            - name: Assert Autobrr onboards exactly once
+              ansible.builtin.assert:
+                that:
+                  - autobrr_onboard_open.status == 204
+                  - autobrr_onboard.json.message == 'user successfully created'
+                  - autobrr_onboard_closed.status == 503
+                fail_msg: >-
+                  Onboarding did not behave as documented: open={{ autobrr_onboard_open.status }},
+                  create={{ autobrr_onboard.json | default('no response') }},
+                  afterwards={{ autobrr_onboard_closed.status }}
+                success_msg: >-
+                  A freshly installed Autobrr accepts an unauthenticated onboarding call (204),
+                  creates the account, and then refuses further ones (503)
+
+            - name: Record that Autobrr was claimed
+              ansible.builtin.set_fact:
+                autobrr_molecule_onboarding_completed: true
 
         - name: Log in to Autobrr with the wrong password
           ansible.builtin.uri:
@@ -543,6 +552,8 @@
             status_code: [404]
           register: autobrr_absent_filter
 
+        # A verification that ran earlier in the same playbook run left a filter of the
+        # same name behind, hence `unique` here and in the listing by API key below.
         - name: Assert Autobrr stored and returned what it was given
           ansible.builtin.assert:
             that:
@@ -550,7 +561,7 @@
               - autobrr_read_filter.json.name == autobrr_verify_filter_name
               - autobrr_read_filter.json.match_releases == autobrr_verify_filter_match
               - autobrr_read_filter.json.enabled
-              - (autobrr_listed_filters.json | map(attribute='name') | list) == [autobrr_verify_filter_name]
+              - (autobrr_listed_filters.json | map(attribute='name') | unique | list) == [autobrr_verify_filter_name]
               - autobrr_absent_filter.status == 404
               - autobrr_absent_filter.json.code == 'RECORD_NOT_FOUND'
             fail_msg: >-
@@ -590,7 +601,7 @@
           ansible.builtin.assert:
             that:
               - autobrr_created_key.json.key | length >= 32
-              - (autobrr_filters_by_key.json | map(attribute='name') | list) == [autobrr_verify_filter_name]
+              - (autobrr_filters_by_key.json | map(attribute='name') | unique | list) == [autobrr_verify_filter_name]
             fail_msg: >-
               An API key Autobrr issued did not read the filter back
               ({{ autobrr_filters_by_key.json | string | truncate(200) }})
@@ -727,7 +738,7 @@
               - "Autobrr version: {{ autobrr_config.json.version }} from {{ autobrr_container.Config.Image }}"
               - "Autobrr unconfigured image: port {{ autobrr_stock_config.json.port }}, log level {{ autobrr_stock_config.json.log_level }}, update checks {{ autobrr_stock_config.json.check_for_updates }}, claimable {{ autobrr_stock_onboard.status }}"
               - "Autobrr refusals: anonymous {{ autobrr_anonymous_filters.status }}, forged session {{ autobrr_forged_session.status }}, forged token {{ autobrr_forged_token.status }}, wrong password {{ autobrr_bad_login.status }}, invented path {{ autobrr_bogus_path.status }}"
-              - "Autobrr onboarding: {{ autobrr_onboard_open.status }} before, {{ autobrr_onboard_closed.status }} after"
+              - "Autobrr onboarding: {% if autobrr_onboard_open is skipped %}claimed by an earlier verification in this playbook run{% else %}{{ autobrr_onboard_open.status }} before, {{ autobrr_onboard_closed.status }} after{% endif %}"
               - "Autobrr configuration: port {{ autobrr_config.json.port }}, log level {{ autobrr_config.json.log_level }}, update checks {{ autobrr_config.json.check_for_updates }}"
               - "Autobrr round trip: filter {{ autobrr_created_filter.json.id }}, read back {{ autobrr_read_filter.json.name }}, absent lookup {{ autobrr_absent_filter.status }}"
               - "Autobrr sqlite ({{ autobrr_molecule_data_path }}/autobrr.db): {{ autobrr_sqlite_facts }}"
