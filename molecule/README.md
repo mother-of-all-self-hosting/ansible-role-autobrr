@@ -43,7 +43,7 @@ pip3 install -r ./molecule/requirements.txt
 
 ## Scenarios
 
-There are two testing scenarios available.
+Currently these testing scenarios are available:
 
 ### `default`
 
@@ -59,6 +59,10 @@ It first runs the same container image with none of the role's configuration, to
 - a filter created over the API reads back by id, does not read back under an id nothing created, reads back through an API key Autobrr issued, and exists as a row in the SQLite file at the host path the role bind-mounts;
 - the service does not restart during a window longer than the unit's `RestartSec`.
 
+### `default-stale-container`
+
+Tests that Autobrr is still considered to need a restart when its configuration changed, but the service was not restarted afterwards (e.g. because a previous run failed midway).
+
 ### `uninstall`
 
 Installs Autobrr, lets it write its database, and then runs the role again with `autobrr_enabled: false` — the uninstallation path that the `default` scenario never touches. It checks that the systemd unit, its service file, the rendered `env` and `labels` files, the container and the container network are all gone, and that the operator's data is not.
@@ -69,6 +73,7 @@ By default it is configured to run the scenarios on Ubuntu 26.04.
 
 ```bash
 molecule test --scenario-name default
+molecule test --scenario-name default-stale-container
 molecule test --scenario-name uninstall
 ```
 
